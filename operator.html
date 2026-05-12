@@ -3,34 +3,26 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Crane Camera — Operator Interface</title>
+  <title>Crane Cam</title>
   <style>
-    /* ── Variables ─────────────────────────────────────────── */
     :root {
-      --bg:         #0d0f12;
-      --panel:      #13161b;
-      --border:     #1e2530;
-      --border-hi:  #2e3a4a;
-      --accent:     #00aaff;
-      --accent-dim: #005580;
-      --warn:       #ff6b00;
-      --ok:         #00cc66;
-      --text:       #c8d4e0;
-      --text-dim:   #5a6a7a;
-      --btn:        #1a2030;
-      --btn-hover:  #1e2840;
-      --btn-active: #00aaff22;
-      --font-mono:  'Courier New', 'Lucida Console', monospace;
-      --font-ui:    'Segoe UI', system-ui, sans-serif;
+      --bg:     #0d0f12;
+      --panel:  #13161b;
+      --border: #1e2530;
+      --accent: #00aaff;
+      --ok:     #00cc66;
+      --warn:   #ff6b00;
+      --err:    #ff3333;
+      --text:   #c8d4e0;
+      --dim:    #5a6a7a;
+      --btn:    #1a2030;
     }
-
-    /* ── Reset ─────────────────────────────────────────────── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      background: var(--bg);
+      background: #000;
       color: var(--text);
-      font-family: var(--font-ui);
+      font-family: 'Segoe UI', system-ui, sans-serif;
       font-size: 13px;
       height: 100vh;
       display: flex;
@@ -39,724 +31,1035 @@
       user-select: none;
     }
 
-    /* ── Top bar ───────────────────────────────────────────── */
+    /* ── Top bar ─────────────────────────────────── */
     #topbar {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      padding: 0 16px;
-      height: 42px;
+      display: flex; align-items: center; gap: 12px;
+      padding: 0 12px; height: 36px;
       background: var(--panel);
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
     }
+    .logo { font-size: 11px; font-weight: 700; letter-spacing: 0.15em; color: var(--accent); text-transform: uppercase; }
+    .spacer { flex: 1; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex-shrink: 0; }
+    .dot.ok   { background: var(--ok);  box-shadow: 0 0 5px var(--ok); }
+    .dot.err  { background: var(--err); box-shadow: 0 0 5px var(--err); }
+    .dot.warn { background: var(--warn);box-shadow: 0 0 5px var(--warn); }
+    .pill { display: flex; align-items: center; gap: 5px; font-size: 11px; font-family: monospace; }
+    .pill .lbl { color: var(--dim); }
+    #lat-ms { color: var(--ok); font-weight: 700; font-family: monospace; font-size: 11px; }
+    #sidebar-toggle { background: none; border: 1px solid #2e3a4a; border-radius: 3px; color: var(--dim); cursor: pointer; font-size: 14px; padding: 2px 8px; }
+    #sidebar-toggle:hover { border-color: var(--accent); color: var(--accent); }
 
-    #topbar .logo {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.18em;
-      color: var(--accent);
-      text-transform: uppercase;
+    /* ── Main ───────────────────────────────────── */
+    #main { display: flex; flex: 1; overflow: hidden; }
+
+    /* ── Video ──────────────────────────────────── */
+    #video-panel { flex: 1; position: relative; background: #000; overflow: hidden; cursor: crosshair; }
+    #stream { width: 100%; height: 100%; object-fit: contain; display: block; }
+    #overlay {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 12px; background: #000c; color: var(--dim);
     }
-
-    #topbar .logo span { color: var(--text-dim); font-weight: 400; }
-
-    .status-pill {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11px;
-      font-family: var(--font-mono);
-      color: var(--text-dim);
-    }
-
-    .dot {
-      width: 7px; height: 7px;
-      border-radius: 50%;
-      background: var(--text-dim);
-      transition: background 0.3s;
-    }
-    .dot.ok     { background: var(--ok);   box-shadow: 0 0 6px var(--ok); }
-    .dot.warn   { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
-    .dot.err    { background: #ff3333;     box-shadow: 0 0 6px #ff3333; }
-
-    .status-pill .label { color: var(--text-dim); }
-    .status-pill .value { color: var(--text); }
-
-    #topbar .spacer { flex: 1; }
-
-    #latency-display {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-dim);
-    }
-    #latency-display .ms { color: var(--ok); font-size: 13px; font-weight: 700; }
-
-    /* ── Main layout ───────────────────────────────────────── */
-    #main {
-      display: flex;
-      flex: 1;
-      overflow: hidden;
-    }
-
-    /* ── Video panel ───────────────────────────────────────── */
-    #video-panel {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      background: #000;
-      position: relative;
-      overflow: hidden;
-    }
-
-    #stream {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      display: block;
-    }
-
-    /* Overlay shown when stream is disconnected */
-    #video-overlay {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      background: #000c;
-      color: var(--text-dim);
-      font-size: 13px;
-    }
-
-    #video-overlay .spinner {
-      width: 36px; height: 36px;
-      border: 3px solid var(--border-hi);
-      border-top-color: var(--accent);
-      border-radius: 50%;
-      animation: spin 0.9s linear infinite;
-    }
-
+    .spinner { width: 30px; height: 30px; border: 3px solid #2e3a4a; border-top-color: var(--accent); border-radius: 50%; animation: spin 0.9s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
+    #overlay p { font-family: monospace; font-size: 12px; }
 
-    #video-overlay p { font-family: var(--font-mono); }
-
-    /* Corner info stamp */
-    #stamp {
-      position: absolute;
-      bottom: 10px; left: 12px;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: #ffffff55;
-      line-height: 1.6;
-      pointer-events: none;
-    }
-
-    /* ── Right panel ───────────────────────────────────────── */
-    #right-panel {
-      width: 220px;
-      flex-shrink: 0;
-      background: var(--panel);
-      border-left: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      overflow-y: auto;
-    }
-
-    .section {
-      border-bottom: 1px solid var(--border);
-      padding: 14px 14px 16px;
-    }
-
-    .section-title {
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      color: var(--text-dim);
-      margin-bottom: 12px;
-    }
-
-    /* ── PTZ D-pad ─────────────────────────────────────────── */
-    .dpad {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      grid-template-rows: repeat(3, 1fr);
-      gap: 5px;
-      width: 140px;
-      margin: 0 auto;
-    }
-
-    .dpad-btn {
-      background: var(--btn);
-      border: 1px solid var(--border-hi);
-      border-radius: 4px;
-      color: var(--text);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 42px;
-      font-size: 18px;
-      transition: background 0.1s, border-color 0.1s, transform 0.08s;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    .dpad-btn:hover  { background: var(--btn-hover); border-color: var(--accent-dim); }
-    .dpad-btn:active { background: var(--btn-active); border-color: var(--accent); transform: scale(0.94); }
-    .dpad-btn.center { font-size: 11px; color: var(--text-dim); }
-    .dpad-btn.empty  { visibility: hidden; pointer-events: none; }
-
-    /* ── Zoom buttons ──────────────────────────────────────── */
-    .zoom-row {
-      display: flex;
-      gap: 6px;
-      margin-top: 10px;
-    }
-
-    .zoom-btn {
-      flex: 1;
-      background: var(--btn);
-      border: 1px solid var(--border-hi);
-      border-radius: 4px;
-      color: var(--text);
-      cursor: pointer;
-      padding: 8px 0;
-      font-size: 13px;
-      font-family: var(--font-ui);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      transition: background 0.1s, border-color 0.1s;
-    }
-    .zoom-btn:hover  { background: var(--btn-hover); border-color: var(--accent-dim); }
-    .zoom-btn:active { background: var(--btn-active); border-color: var(--accent); }
-    .zoom-btn .icon  { font-size: 15px; }
-
-    /* ── Preset buttons ────────────────────────────────────── */
-    .preset-btn {
-      width: 100%;
-      background: var(--btn);
-      border: 1px solid var(--border-hi);
-      border-radius: 4px;
-      color: var(--text);
-      cursor: pointer;
-      padding: 9px 12px;
-      font-size: 12px;
-      font-family: var(--font-ui);
-      text-align: left;
-      margin-bottom: 5px;
-      transition: background 0.1s, border-color 0.1s;
-    }
-    .preset-btn:hover  { background: var(--btn-hover); border-color: var(--accent-dim); }
-    .preset-btn:active { background: var(--btn-active); border-color: var(--accent); }
-    .preset-btn:last-child { margin-bottom: 0; }
-
-    /* ── Speed slider ──────────────────────────────────────── */
-    .speed-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .speed-row label {
-      font-size: 11px;
-      color: var(--text-dim);
-      white-space: nowrap;
-    }
-
-    input[type=range] {
-      flex: 1;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-
-    #speed-val {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--accent);
-      width: 28px;
-      text-align: right;
-    }
-
-    /* ── Connection config ─────────────────────────────────── */
-    .config-row {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-
-    .config-row label {
-      font-size: 10px;
-      color: var(--text-dim);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-    }
-
-    .config-row input {
-      background: var(--bg);
-      border: 1px solid var(--border-hi);
-      border-radius: 4px;
-      color: var(--text);
-      font-family: var(--font-mono);
-      font-size: 11px;
-      padding: 6px 8px;
-      width: 100%;
-      outline: none;
-    }
-
-    .config-row input:focus { border-color: var(--accent); }
-
-    .connect-btn {
-      width: 100%;
-      background: var(--accent-dim);
-      border: 1px solid var(--accent);
-      border-radius: 4px;
-      color: var(--accent);
-      cursor: pointer;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      padding: 8px;
-      transition: background 0.15s;
-    }
-    .connect-btn:hover { background: var(--accent); color: var(--bg); }
-
-    /* ── Event log ─────────────────────────────────────────── */
-    #log {
-      width: 220px;
-      flex-shrink: 0;
-      background: var(--panel);
-      border-left: 1px solid var(--border);
-      padding: 10px 14px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .log-title {
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      color: var(--text-dim);
-      margin-bottom: 6px;
-      flex-shrink: 0;
-    }
-
-    .log-entry {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--text-dim);
-      line-height: 1.5;
-      white-space: nowrap;
+    /* ── Sidebar ────────────────────────────────── */
+    #sidebar {
+      width: 280px; flex-shrink: 0;
+      background: var(--panel); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      transition: width 0.2s ease, opacity 0.2s ease;
       overflow: hidden;
-      text-overflow: ellipsis;
     }
+    #sidebar.collapsed { width: 0; opacity: 0; }
+
+    /* ── Tabs ───────────────────────────────────── */
+    #tab-bar { display: flex; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .tab-btn {
+      flex: 1; background: none; border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--dim); cursor: pointer;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.12em; padding: 9px 4px;
+      text-transform: uppercase; transition: all 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    .tab-pane { display: none; flex: 1; overflow-y: auto; padding: 10px 8px; }
+    .tab-pane.active { display: block; }
+    #tab-log.active { display: flex; flex-direction: column; }
+
+    /* ── CONN tab ────────────────────────────────── */
+    .sec {
+      font-size: 9px; font-weight: 700; letter-spacing: 0.15em;
+      text-transform: uppercase; color: var(--dim);
+      margin: 14px 0 8px; padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sec:first-child { margin-top: 0; }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+    .field label { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; }
+    .field input[type=text] {
+      background: var(--bg); border: 1px solid #2e3a4a; border-radius: 3px;
+      color: var(--text); font-family: monospace; font-size: 11px;
+      padding: 5px 7px; outline: none; width: 100%;
+    }
+    .field input[type=text]:focus { border-color: var(--accent); }
+    .btn-main {
+      width: 100%; background: #00aaff22; border: 1px solid var(--accent);
+      border-radius: 3px; color: var(--accent); cursor: pointer;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+      padding: 7px; margin-bottom: 4px;
+    }
+    .btn-main:hover { background: var(--accent); color: var(--bg); }
+    .btn-preset {
+      width: 100%; background: var(--btn); border: 1px solid #2e3a4a;
+      border-radius: 3px; color: var(--text); cursor: pointer;
+      font-size: 11px; padding: 7px 10px; text-align: left; margin-bottom: 5px;
+    }
+    .btn-preset:hover { border-color: var(--accent); }
+    .sl-row-conn { display: flex; align-items: center; gap: 6px; margin-bottom: 7px; }
+    .sl-row-conn label { font-size: 10px; color: var(--dim); white-space: nowrap; min-width: 52px; }
+    .sl-row-conn input[type=range] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+    .sl-val-conn { font-family: monospace; font-size: 10px; color: var(--accent); width: 26px; text-align: right; flex-shrink: 0; }
+    .hints { font-size: 10px; color: var(--dim); line-height: 2; }
+
+    /* ── Accordion ───────────────────────────────── */
+    .acc { border: 1px solid var(--border); border-radius: 4px; margin-bottom: 4px; overflow: hidden; }
+
+    .acc-head {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px; cursor: pointer;
+      background: var(--btn); font-size: 11px;
+      color: var(--text); transition: background 0.15s;
+      border: none; width: 100%; text-align: left;
+    }
+    .acc-head:hover { background: #1e2a3a; }
+    .acc-arrow {
+      display: inline-block; font-size: 8px; color: var(--accent);
+      transition: transform 0.2s; flex-shrink: 0;
+    }
+    .acc-head.open .acc-arrow { transform: rotate(90deg); }
+
+    .acc-body { display: none; padding: 10px 10px 6px; border-top: 1px solid var(--border); }
+    .acc-body.open { display: block; }
+
+    /* ── Group header (like "General" in camera UI) ─ */
+    .group-hdr {
+      font-size: 9px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--dim); background: #0d1018;
+      padding: 5px 8px; margin: 6px 0 4px;
+      border-left: 2px solid var(--accent);
+    }
+
+    /* ── Camera setting row ──────────────────────── */
+    .cam-row {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      gap: 8px; margin-bottom: 8px;
+    }
+    .cam-lbl {
+      font-size: 10px; color: var(--dim);
+      flex: 0 0 auto; max-width: 48%; line-height: 1.3;
+    }
+    .cam-ctrl { display: flex; align-items: center; gap: 5px; flex: 1; justify-content: flex-end; }
+
+    /* Slider inside cam-row */
+    .cam-ctrl input[type=range] {
+      flex: 1; min-width: 60px; accent-color: var(--accent); cursor: pointer;
+    }
+    .sl-val {
+      font-family: monospace; font-size: 10px; color: var(--accent);
+      width: 24px; text-align: right; flex-shrink: 0;
+    }
+
+    /* Select inside cam-row */
+    .cam-ctrl select, select.cam-select {
+      background: var(--bg); border: 1px solid #2e3a4a; border-radius: 3px;
+      color: var(--text); font-family: monospace; font-size: 10px;
+      padding: 4px 5px; outline: none; cursor: pointer; max-width: 130px;
+    }
+    .cam-ctrl select:focus, select.cam-select:focus { border-color: var(--accent); }
+
+    /* Trigger button */
+    .btn-trigger {
+      background: #1a3a5c; border: 1px solid var(--accent);
+      border-radius: 3px; color: var(--accent); cursor: pointer;
+      font-size: 10px; font-weight: 700; padding: 4px 12px;
+    }
+    .btn-trigger:hover { background: var(--accent); color: var(--bg); }
+
+    /* Refresh button */
+    .btn-refresh {
+      width: 100%; background: var(--btn); border: 1px solid #2e3a4a;
+      border-radius: 3px; color: var(--dim); cursor: pointer;
+      font-size: 10px; padding: 7px; margin-top: 8px;
+      transition: all 0.15s;
+    }
+    .btn-refresh:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Toggle switch (pill) ────────────────────── */
+    .sw { position: relative; display: inline-block; width: 40px; height: 22px; flex-shrink: 0; cursor: pointer; }
+    .sw input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .sw-track {
+      position: absolute; inset: 0;
+      background: #2e3a4a; border-radius: 11px;
+      transition: background 0.2s;
+    }
+    .sw-track::after {
+      content: ''; position: absolute;
+      width: 16px; height: 16px;
+      background: var(--dim); border-radius: 50%;
+      top: 3px; left: 3px;
+      transition: all 0.2s;
+    }
+    .sw input:checked + .sw-track { background: #1a3a5c; border: 1px solid var(--accent); }
+    .sw input:checked + .sw-track::after { transform: translateX(18px); background: var(--accent); }
+
+    /* ── Log ────────────────────────────────────── */
+    #log-entries { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
+    .log-entry { font-family: monospace; font-size: 10px; line-height: 1.5; word-break: break-all; color: var(--dim); }
     .log-entry.cmd  { color: var(--accent); }
     .log-entry.ok   { color: var(--ok); }
-    .log-entry.err  { color: #ff5555; }
-    .log-entry.info { color: var(--text-dim); }
-
+    .log-entry.err  { color: var(--err); }
   </style>
 </head>
 <body>
 
-<!-- ── Top bar ──────────────────────────────────────────────── -->
 <div id="topbar">
-  <div class="logo">Palfinger <span>/ Crane Cam</span></div>
-
-  <div class="status-pill">
-    <div class="dot" id="dot-stream"></div>
-    <span class="label">STREAM</span>
-    <span class="value" id="lbl-stream">CONNECTING</span>
-  </div>
-
-  <div class="status-pill">
-    <div class="dot" id="dot-ptz"></div>
-    <span class="label">PTZ</span>
-    <span class="value" id="lbl-ptz">—</span>
-  </div>
-
+  <div class="logo">Crane Cam</div>
   <div class="spacer"></div>
-
-  <div id="latency-display">
-    LATENCY &nbsp;<span class="ms" id="latency-ms">—</span><span style="font-size:10px;color:var(--text-dim)"> ms</span>
+  <div class="pill">
+    <div class="dot" id="dot-stream"></div>
+    <span class="lbl">STREAM</span>
+    <span id="lbl-stream" style="font-size:11px;font-family:monospace">—</span>
   </div>
+  <div class="pill">
+    <div class="dot" id="dot-ptz"></div>
+    <span class="lbl">PTZ</span>
+    <span id="lbl-ptz" style="font-size:11px;font-family:monospace">—</span>
+  </div>
+  <div class="pill" style="font-size:10px;color:var(--dim)">
+    LAT&nbsp;<span id="lat-ms">—</span><span style="font-size:9px">ms</span>
+  </div>
+  <button id="sidebar-toggle">☰</button>
 </div>
 
-<!-- ── Main area ─────────────────────────────────────────────── -->
 <div id="main">
 
-  <!-- Video -->
   <div id="video-panel">
     <video id="stream" autoplay playsinline muted></video>
-
-    <div id="video-overlay">
+    <div id="key-debug" style="position:absolute;top:8px;left:8px;background:#000a;color:#0af;font-family:monospace;font-size:14px;padding:6px 10px;border-radius:4px;z-index:99;pointer-events:none">press a key</div>
+<div id="overlay">
       <div class="spinner"></div>
-      <p id="overlay-msg">Connecting to MediaMTX…</p>
-    </div>
-
-    <div id="stamp">
-      PALFINGER / HVL 2026<br>
-      <span id="clock">—</span>
+      <p id="overlay-msg">Connecting…</p>
     </div>
   </div>
 
-  <!-- Right panel -->
-  <div id="right-panel">
+  <div id="sidebar">
+    <div id="tab-bar">
+      <button class="tab-btn active" data-tab="conn">CONN</button>
+      <button class="tab-btn"        data-tab="cam">CAM</button>
+      <button class="tab-btn"        data-tab="log">LOG</button>
+    </div>
 
-    <!-- Connection config -->
-    <div class="section">
-      <div class="section-title">Connection</div>
-      <div class="config-row">
+    <!-- ── CONN tab ── -->
+    <div class="tab-pane active" id="tab-conn">
+      <div class="sec">Stream</div>
+      <div class="field">
         <label>MediaMTX host</label>
-        <input type="text" id="cfg-host" value=MediaMTX_HOST>
+        <input type="text" id="cfg-host" value="" placeholder="Enter Tailscale IP">
       </div>
-      <div class="config-row">
+      <div class="field">
         <label>Stream path</label>
         <input type="text" id="cfg-path" value="crane">
       </div>
-      <div class="config-row">
-        <label>PTZ server host</label>
-        <input type="text" id="cfg-ptz" value="localhost:5000">
-      </div>
-      <button class="connect-btn" id="btn-connect">CONNECT</button>
-    </div>
+      <button class="btn-main" id="btn-connect">CONNECT</button>
 
-    <!-- PTZ D-pad -->
-    <div class="section">
-      <div class="section-title">Pan / Tilt</div>
-      <div class="dpad">
-        <div class="dpad-btn empty"></div>
-        <button class="dpad-btn" data-cmd="tilt_up"    title="Tilt up">▲</button>
-        <div class="dpad-btn empty"></div>
-
-        <button class="dpad-btn" data-cmd="pan_left"   title="Pan left">◀</button>
-        <button class="dpad-btn center" data-cmd="stop" title="Stop">■</button>
-        <button class="dpad-btn" data-cmd="pan_right"  title="Pan right">▶</button>
-
-        <div class="dpad-btn empty"></div>
-        <button class="dpad-btn" data-cmd="tilt_down"  title="Tilt down">▼</button>
-        <div class="dpad-btn empty"></div>
-      </div>
-    </div>
-
-    <!-- Zoom -->
-    <div class="section">
-      <div class="section-title">Zoom</div>
-      <div class="zoom-row">
-        <button class="zoom-btn" data-cmd="zoom_in">
-          <span class="icon">＋</span> IN
-        </button>
-        <button class="zoom-btn" data-cmd="zoom_out">
-          <span class="icon">－</span> OUT
-        </button>
-      </div>
-    </div>
-
-    <!-- Speed -->
-    <div class="section">
-      <div class="section-title">Speed</div>
-      <div class="speed-row">
-        <label>Slow</label>
+      <div class="sec">Speed</div>
+      <div class="sl-row-conn">
+        <label>Speed</label>
         <input type="range" id="speed" min="10" max="100" value="50" step="5">
-        <span id="speed-val">50</span>
-        <label>Fast</label>
+        <span class="sl-val-conn" id="speed-val">50</span>
+      </div>
+
+      <div class="sec">Presets</div>
+      <button class="btn-preset" data-cmd="preset_home">⌂ Home</button>
+
+      <div class="sec">Controls</div>
+      <div class="hints">
+        <div>Click video → aim</div>
+        <div>Scroll → zoom</div>
+        <div>WASD / Arrows → pan/tilt</div>
+        <div>+ / − → zoom</div>
+        <div>Space → stop &nbsp; H → home</div>
       </div>
     </div>
 
-    <!-- Presets -->
-    <div class="section">
-      <div class="section-title">Presets</div>
-      <button class="preset-btn" data-cmd="preset_home">⌂ Home position</button>
+    <!-- ── CAM tab ── -->
+    <div class="tab-pane" id="tab-cam">
+
+      <!-- Image Adjustment -->
+      <div class="acc">
+        <button class="acc-head open" onclick="accToggle(this)">
+          <span class="acc-arrow">▶</span> Image Adjustment
+        </button>
+        <div class="acc-body open">
+          <div class="cam-row">
+            <span class="cam-lbl">Brightness</span>
+            <div class="cam-ctrl">
+              <input type="range" id="sl-brightness" min="0" max="100" value="50">
+              <span class="sl-val" id="v-brightness">50</span>
+            </div>
+          </div>
+          <div class="cam-row">
+            <span class="cam-lbl">Contrast</span>
+            <div class="cam-ctrl">
+              <input type="range" id="sl-contrast" min="0" max="100" value="50">
+              <span class="sl-val" id="v-contrast">50</span>
+            </div>
+          </div>
+          <div class="cam-row">
+            <span class="cam-lbl">Saturation</span>
+            <div class="cam-ctrl">
+              <input type="range" id="sl-saturation" min="0" max="100" value="50">
+              <span class="sl-val" id="v-saturation">50</span>
+            </div>
+          </div>
+          <div class="cam-row">
+            <span class="cam-lbl">Sharpness</span>
+            <div class="cam-ctrl">
+              <input type="range" id="sl-sharpness" min="0" max="100" value="50">
+              <span class="sl-val" id="v-sharpness">50</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Focus -->
+      <div class="acc">
+        <button class="acc-head" onclick="accToggle(this)">
+          <span class="acc-arrow">▶</span> Focus
+        </button>
+        <div class="acc-body">
+          <div class="cam-row">
+            <span class="cam-lbl">Focus Mode</span>
+            <div class="cam-ctrl">
+              <select id="sel-focus">
+                <option value="AUTO">Auto</option>
+                <option value="SEMIAUTOMATIC">Semi-automatic</option>
+                <option value="MANUAL">Manual</option>
+              </select>
+            </div>
+          </div>
+          <div class="cam-row">
+            <span class="cam-lbl">Min focusing distance</span>
+            <div class="cam-ctrl">
+              <select id="sel-focus-dist">
+                <option value="10">10cm</option>
+                <option value="30">30cm</option>
+                <option value="100">1.0m</option>
+                <option value="150">1.5m</option>
+                <option value="300" selected>3.0m</option>
+                <option value="600">6.0m</option>
+                <option value="1000">10.0m</option>
+                <option value="2000">20.0m</option>
+                <option value="5000">50.0m</option>
+                <option value="10000">infinity</option>
+              </select>
+            </div>
+          </div>
+          <div class="cam-row">
+            <span class="cam-lbl">One Key Focus</span>
+            <div class="cam-ctrl">
+              <button class="btn-trigger" id="btn-focus-trigger">Trigger</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- White Balance -->
+      <div class="acc">
+        <button class="acc-head" onclick="accToggle(this)">
+          <span class="acc-arrow">▶</span> White Balance
+        </button>
+        <div class="acc-body">
+          <div class="cam-row">
+            <span class="cam-lbl">White Balance</span>
+            <div class="cam-ctrl">
+              <select id="sel-wb">
+                <option value="manual">Manual White Balance</option>
+                <option value="auto1">Automatic White Balance</option>
+                <option value="outdoor">Outdoor Mode</option>
+                <option value="daylightLamp">Daylight Mode</option>
+                <option value="sodiumlight">Sodium Lamp Mode</option>
+                <option value="incandescentlight">Incandescent Lamp Mode</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Backlight / Dynamic Range -->
+      <div class="acc">
+        <button class="acc-head" onclick="accToggle(this)">
+          <span class="acc-arrow">▶</span> Dynamic Range
+        </button>
+        <div class="acc-body">
+          <div class="cam-row">
+            <span class="cam-lbl">HLC (sun glare)</span>
+            <div class="cam-ctrl">
+              <label class="sw">
+                <input type="checkbox" id="chk-hlc">
+                <span class="sw-track"></span>
+              </label>
+            </div>
+          </div>
+          <div class="cam-row" id="hlc-level-row" style="display:none">
+            <span class="cam-lbl">HLC Level</span>
+            <div class="cam-ctrl">
+              <input type="range" id="sl-hlc-level" min="0" max="100" value="50">
+              <span class="sl-val" id="v-hlc-level">50</span>
+            </div>
+          </div>
+          <div class="cam-row">
+            <span class="cam-lbl">Super WDR</span>
+            <div class="cam-ctrl">
+              <select id="sel-super-wdr">
+                <option value="close">Close</option>
+                <option value="open">Open</option>
+              </select>
+            </div>
+          </div>
+          <div class="cam-row" id="wdr-level-row" style="display:none">
+            <span class="cam-lbl">WDR Level</span>
+            <div class="cam-ctrl">
+              <input type="range" id="sl-wdr-level" min="1" max="10" value="5">
+              <span class="sl-val" id="v-wdr-level">5</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Image Enhancement -->
+      <div class="acc">
+        <button class="acc-head" onclick="accToggle(this)">
+          <span class="acc-arrow">▶</span> Image Enhancement
+        </button>
+        <div class="acc-body">
+          <div class="cam-row">
+            <span class="cam-lbl">Digital Noise Reduction</span>
+            <div class="cam-ctrl">
+              <select id="sel-noise-mode">
+                <option value="close">OFF</option>
+                <option value="general" selected>Normal</option>
+                <option value="advanced">3DNR</option>
+              </select>
+            </div>
+          </div>
+          <div class="cam-row" id="noise-level-row">
+            <span class="cam-lbl">Noise Reduction Level</span>
+            <div class="cam-ctrl">
+              <input type="range" id="sl-noise" min="0" max="100" value="50">
+              <span class="sl-val" id="v-noise">50</span>
+            </div>
+          </div>
+          <div class="cam-row" id="noise-spatial-row" style="display:none">
+            <span class="cam-lbl">Spatial NR Level</span>
+            <div class="cam-ctrl">
+              <input type="range" id="sl-noise-spatial" min="0" max="100" value="50">
+              <span class="sl-val" id="v-noise-spatial">50</span>
+            </div>
+          </div>
+          <div class="cam-row" id="noise-temporal-row" style="display:none">
+            <span class="cam-lbl">Temporal NR Level</span>
+            <div class="cam-ctrl">
+              <input type="range" id="sl-noise-temporal" min="0" max="100" value="50">
+              <span class="sl-val" id="v-noise-temporal">50</span>
+            </div>
+          </div>
+          <div class="cam-row">
+            <span class="cam-lbl">Defog</span>
+            <div class="cam-ctrl">
+              <select id="sel-defog">
+                <option value="close">OFF</option>
+                <option value="open">ON</option>
+                <option value="auto">Auto</option>
+              </select>
+            </div>
+          </div>
+          <div class="cam-row" id="dehaze-level-row" style="display:none">
+            <span class="cam-lbl">Dehaze Level</span>
+            <div class="cam-ctrl">
+              <input type="range" id="sl-dehaze-level" min="0" max="100" value="80">
+              <span class="sl-val" id="v-dehaze-level">80</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Day/Night Switch -->
+      <div class="acc">
+        <button class="acc-head" onclick="accToggle(this)">
+          <span class="acc-arrow">▶</span> Day/Night Switch
+        </button>
+        <div class="acc-body">
+          <div class="cam-row">
+            <span class="cam-lbl">Day/Night Switch</span>
+            <div class="cam-ctrl">
+              <select id="sel-daynight">
+                <option value="day">Day</option>
+                <option value="night">Night</option>
+                <option value="auto">Auto</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GENERAL group header -->
+      <div class="group-hdr">General</div>
+
+      <!-- Mirror -->
+      <div class="acc">
+        <button class="acc-head" onclick="accToggle(this)">
+          <span class="acc-arrow">▶</span> Mirror
+        </button>
+        <div class="acc-body">
+          <div class="cam-row">
+            <span class="cam-lbl">Mirror</span>
+            <div class="cam-ctrl">
+              <select id="sel-flip">
+                <option value="OFF">OFF</option>
+                <option value="LEFTRIGHT">Left / Right</option>
+                <option value="UPDOWN">Up / Down</option>
+                <option value="CENTER">Center</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-refresh" id="btn-cam-refresh">↻ Refresh from camera</button>
+      <button class="btn-refresh" id="btn-cam-reset" style="border-color:var(--warn);color:var(--warn);margin-top:4px">⟳ Reset image to defaults</button>
+    </div>
+
+    <!-- ── LOG tab ── -->
+    <div class="tab-pane" id="tab-log">
+      <div id="log-entries"></div>
     </div>
 
   </div>
-
-  <!-- Event log — right edge -->
-  <div id="log">
-    <div class="log-title">Event log</div>
-  </div>
-
-</div><!-- /#main -->
+</div>
 
 <script>
-// ── Configuration ──────────────────────────────────────────────
-let MEDIAMTX_HOST = "192.168.1.147";
-let STREAM_PATH   = document.getElementById("cfg-path").value;
-let PTZ_HOST      = document.getElementById("cfg-ptz").value;
+// ═══════════════════════════════════════════════════════════════════════════════
+// CraneCam Operator — client-side JavaScript
+//
+// Architecture:
+//   Video:  WebRTC WHEP pull from MediaMTX (port 8889) — separate from Flask
+//   PTZ:    GET /ptz      → Flask → Arduino serial (pan/tilt) + ISAPI (zoom)
+//   Click:  GET /ptz/delta → Flask → relative pan/tilt from video click
+//   Camera: GET /camera   → Flask → Hikvision ISAPI (image settings read/write)
+// ═══════════════════════════════════════════════════════════════════════════════
 
-// ── State ──────────────────────────────────────────────────────
-let pc = null;           // RTCPeerConnection
-let streamActive = false;
-let startTime    = null;
-let frameCount   = 0;
+// ── Config ────────────────────────────────────────
+// Read from the CONN tab inputs when the user clicks CONNECT.
+let MEDIAMTX_HOST = '';
+let STREAM_PATH   = 'crane';
 
-// ── Elements ───────────────────────────────────────────────────
-const videoEl      = document.getElementById("stream");
-const overlay      = document.getElementById("video-overlay");
-const overlayMsg   = document.getElementById("overlay-msg");
-const dotStream    = document.getElementById("dot-stream");
-const lblStream    = document.getElementById("lbl-stream");
-const dotPtz       = document.getElementById("dot-ptz");
-const lblPtz       = document.getElementById("lbl-ptz");
-const latencyEl    = document.getElementById("latency-ms");
-const logEl        = document.getElementById("log");
-const speedSlider  = document.getElementById("speed");
-const speedVal     = document.getElementById("speed-val");
-const clockEl      = document.getElementById("clock");
+// ── State ─────────────────────────────────────────
+let pc             = null;   // RTCPeerConnection instance
+let streamActive   = false;  // true while ICE is connected/completed
+let reconnectTimer = null;   // setTimeout handle for auto-reconnect
 
-// ── Logging ────────────────────────────────────────────────────
-function addLog(msg, type = "info") {
-  const now = new Date().toLocaleTimeString("en-GB", {hour12: false});
-  const el = document.createElement("div");
+// ── Element references ────────────────────────────
+const videoEl    = document.getElementById('stream');
+const overlay    = document.getElementById('overlay');
+const overlayMsg = document.getElementById('overlay-msg');
+const dotStream  = document.getElementById('dot-stream');
+const lblStream  = document.getElementById('lbl-stream');
+const dotPtz     = document.getElementById('dot-ptz');
+const lblPtz     = document.getElementById('lbl-ptz');
+const latEl      = document.getElementById('lat-ms');
+const speedSlider= document.getElementById('speed');
+const logEntries = document.getElementById('log-entries');
+
+// ── Logging ───────────────────────────────────────
+// Capped at 200 entries to prevent unbounded memory growth.
+function addLog(msg, type = 'info') {
+  const now = new Date().toLocaleTimeString('en-GB', {hour12: false});
+  const el = document.createElement('div');
   el.className = `log-entry ${type}`;
-  el.textContent = `${now}  ${msg}`;
-  logEl.appendChild(el);
-  // Keep last 60 entries
-  while (logEl.children.length > 61) logEl.removeChild(logEl.children[1]);
-  logEl.scrollTop = logEl.scrollHeight;
+  el.textContent = `${now} ${msg}`;
+  logEntries.appendChild(el);
+  while (logEntries.children.length > 200) logEntries.removeChild(logEntries.children[0]);
+  logEntries.scrollTop = logEntries.scrollHeight;
 }
 
-// ── Stream status updates ──────────────────────────────────────
-function setStreamStatus(state) {
-  if (state === "connecting") {
-    dotStream.className = "dot";
-    lblStream.textContent = "CONNECTING";
-    overlay.style.display = "flex";
-    overlayMsg.textContent = "Connecting to MediaMTX…";
-  } else if (state === "live") {
-    dotStream.className = "dot ok";
-    lblStream.textContent = "LIVE";
-    overlay.style.display = "none";
-    streamActive = true;
-  } else if (state === "error") {
-    dotStream.className = "dot err";
-    lblStream.textContent = "ERROR";
-    overlay.style.display = "flex";
-    overlayMsg.textContent = "Stream error — check MediaMTX is running";
-    streamActive = false;
-  } else {
-    dotStream.className = "dot warn";
-    lblStream.textContent = "OFFLINE";
-    overlay.style.display = "flex";
-    overlayMsg.textContent = "Stream offline";
-    streamActive = false;
-  }
+// ── Accordion ─────────────────────────────────────
+function accToggle(head) {
+  head.classList.toggle('open');
+  head.nextElementSibling.classList.toggle('open');
 }
 
-// ── WebRTC connection ──────────────────────────────────────────
+// ── Stream state ──────────────────────────────────
+// Controls the overlay and the STREAM status pill in the top bar.
+// States: 'connecting' | 'live' | 'error'
+function setStream(state) {
+  const m = {
+    connecting: ['dot',    'CONNECTING', true,  'Connecting…'],
+    live:       ['dot ok', 'LIVE',       false, ''],
+    error:      ['dot err','ERROR',      true,  'Stream error — retrying…'],
+  };
+  const [cls, lbl, showOv, msg] = m[state] || m.error;
+  dotStream.className = cls;
+  lblStream.textContent = lbl;
+  overlay.style.display = showOv ? 'flex' : 'none';
+  if (msg) overlayMsg.textContent = msg;
+  streamActive = state === 'live';
+}
+
+// ── WebRTC / WHEP ─────────────────────────────────
+// WHEP (WebRTC-HTTP Egress Protocol): POST an SDP offer to MediaMTX at
+// http://<host>:8889/<path>/whep, receive an SDP answer, then let ICE
+// complete the peer connection. Auto-reconnects every 4s on failure.
 async function connect() {
-  // Read config fields
-  MEDIAMTX_HOST = document.getElementById("cfg-host").value.trim();
-  STREAM_PATH   = document.getElementById("cfg-path").value.trim();
-  PTZ_HOST      = document.getElementById("cfg-ptz").value.trim();
-
+  MEDIAMTX_HOST = document.getElementById('cfg-host').value.trim();
+  STREAM_PATH   = document.getElementById('cfg-path').value.trim();
+  if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
   if (pc) { pc.close(); pc = null; }
-
-  setStreamStatus("connecting");
-  addLog(`Connecting to ws://${MEDIAMTX_HOST}:8889/${STREAM_PATH}`, "info");
-
+  setStream('connecting');
+  addLog(`Connecting to ${MEDIAMTX_HOST}/${STREAM_PATH}`, 'info');
   try {
-    // MediaMTX WHEP endpoint
-    const whepUrl = `http://${MEDIAMTX_HOST}:8889/${STREAM_PATH}/whep`;
-
-    pc = new RTCPeerConnection({
-      iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
-    });
-
-    pc.ontrack = (evt) => {
-      if (evt.track.kind === "video") {
-        videoEl.srcObject = evt.streams[0];
-        startTime = performance.now();
-        addLog("Video track received", "ok");
-      }
-    };
-
+    pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+    pc.ontrack = evt => { if (evt.track.kind === 'video') videoEl.srcObject = evt.streams[0]; };
     pc.oniceconnectionstatechange = () => {
-      addLog(`ICE state: ${pc.iceConnectionState}`, "info");
-      if (pc.iceConnectionState === "connected" ||
-          pc.iceConnectionState === "completed") {
-        setStreamStatus("live");
-        addLog("Stream live", "ok");
-      } else if (pc.iceConnectionState === "failed" ||
-                 pc.iceConnectionState === "disconnected") {
-        setStreamStatus("error");
-        addLog("ICE connection lost", "err");
+      addLog(`ICE: ${pc.iceConnectionState}`, 'info');
+      if (['connected','completed'].includes(pc.iceConnectionState)) {
+        setStream('live'); addLog('Stream live', 'ok'); loadCameraSettings();
+      } else if (['failed','disconnected','closed'].includes(pc.iceConnectionState)) {
+        setStream('error'); scheduleReconnect();
       }
     };
-
-    // Add receive-only transceivers
-    pc.addTransceiver("video", { direction: "recvonly" });
-    pc.addTransceiver("audio", { direction: "recvonly" });
-
+    pc.addTransceiver('video', { direction: 'recvonly' });
+    pc.addTransceiver('audio', { direction: 'recvonly' });
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
-
-    // Send offer to MediaMTX WHEP endpoint
-    const res = await fetch(whepUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/sdp" },
-      body: pc.localDescription.sdp
+    const res = await fetch(`http://${MEDIAMTX_HOST}:8889/${STREAM_PATH}/whep`, {
+      method: 'POST', headers: { 'Content-Type': 'application/sdp' }, body: pc.localDescription.sdp
     });
-
-    if (!res.ok) {
-      throw new Error(`MediaMTX returned HTTP ${res.status} — is the stream running?`);
-    }
-
-    const answerSdp = await res.text();
-    await pc.setRemoteDescription({ type: "answer", sdp: answerSdp });
-    addLog("SDP exchange complete", "ok");
-
+    if (!res.ok) throw new Error(`MediaMTX HTTP ${res.status}`);
+    await pc.setRemoteDescription({ type: 'answer', sdp: await res.text() });
+    addLog('SDP exchange complete', 'ok');
   } catch (err) {
-    setStreamStatus("error");
-    addLog(`Connection failed: ${err.message}`, "err");
-    console.error(err);
+    setStream('error'); addLog(`Connection failed: ${err.message}`, 'err'); scheduleReconnect();
   }
 }
+function scheduleReconnect() {
+  if (reconnectTimer) return;
+  reconnectTimer = setTimeout(connect, 4000);
+}
 
-
-// ── PTZ command sending ────────────────────────────────────────
+// ── PTZ ───────────────────────────────────────────
+// sendPTZ fires a single command to /ptz on the Flask server.
+// startPTZ fires immediately then repeats every 100ms while a key/button is held,
+// giving smooth continuous pan/tilt movement.
+// stopPTZ clears the repeat timer and sends 'stop' for movement commands only —
+// zoom commands set an absolute position so no stop is needed on key release.
 async function sendPTZ(cmd) {
-  const speed = speedSlider.value;
-  const url   = `http://${PTZ_HOST}/ptz?cmd=${cmd}&speed=${speed}`;
+  try {
+    await fetch(`/ptz?cmd=${cmd}&speed=${speedSlider.value}`);
+    dotPtz.className = 'dot ok';
+    lblPtz.textContent = cmd.replace(/_/g,' ').toUpperCase();
+    setTimeout(() => { dotPtz.className = 'dot'; lblPtz.textContent = '—'; }, 500);
+  } catch (_) { dotPtz.className = 'dot err'; setTimeout(() => dotPtz.className = 'dot', 1500); }
+}
+let ptzTimer = null;
+function startPTZ(cmd) {
+  if (cmd === 'stop' || cmd === 'preset_home') { sendPTZ(cmd); return; }
+  sendPTZ(cmd);
+  if (ptzTimer) clearInterval(ptzTimer);
+  ptzTimer = setInterval(() => sendPTZ(cmd), 100);
+}
+function stopPTZ(cmd) {
+  if (!ptzTimer) return;
+  clearInterval(ptzTimer); ptzTimer = null;
+  if (cmd !== 'stop' && cmd !== 'preset_home' && cmd !== 'zoom_in' && cmd !== 'zoom_out') sendPTZ('stop');
+}
 
-  addLog(`PTZ → ${cmd} (speed ${speed})`, "cmd");
+// ── Camera API ────────────────────────────────────
+// debounce prevents rapid slider dragging from flooding the camera with requests.
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+// sendCamera proxies a command through Flask to the camera's ISAPI endpoints.
+async function sendCamera(cmd, value, level = '') {
+  try {
+    const res  = await fetch(`/camera?cmd=${cmd}&value=${encodeURIComponent(value)}&level=${level}`);
+    const ct   = res.headers.get('Content-Type') || '';
+    if (ct.includes('xml')) { addLog(`CAM ${cmd} ok`, 'ok'); return; }
+    const data = await res.json();
+    if (!data.ok) addLog(`CAM ${cmd} err: ${data.camResponse || data.error || ''}`, 'err');
+    else          addLog(`CAM ${cmd}=${value}`, 'cmd');
+  } catch (e) { addLog(`CAM ${cmd} failed: ${e.message}`, 'err'); }
+}
+
+// ── UI helpers ────────────────────────────────────
+function setSlider(id, vid, val, def) {
+  const v = (val !== null && val !== undefined && val !== '') ? parseFloat(val) : def;
+  const sl = document.getElementById(id), vl = document.getElementById(vid);
+  if (sl) sl.value = v;
+  if (vl) vl.textContent = Math.round(v);
+}
+function setSelect(id, val) {
+  const el = document.getElementById(id);
+  if (el && val !== null && val !== undefined) el.value = val;
+}
+function setCheck(id, on) {
+  const el = document.getElementById(id);
+  if (el) el.checked = on;
+}
+
+// ── Conditional row visibility ────────────────────
+// Each function shows/hides sub-controls that only apply when a parent setting is active.
+function updateNoiseLevel() {
+  const v = document.getElementById('sel-noise-mode').value;
+  document.getElementById('noise-level-row').style.display    = v === 'general'  ? 'flex' : 'none';
+  document.getElementById('noise-spatial-row').style.display  = v === 'advanced' ? 'flex' : 'none';
+  document.getElementById('noise-temporal-row').style.display = v === 'advanced' ? 'flex' : 'none';
+}
+function updateDayNight() {
+  const auto = document.getElementById('sel-daynight').value === 'auto';
+  document.getElementById('dn-sensitivity-row').style.display = auto ? 'flex' : 'none';
+}
+function updateWDR() {
+  const on = document.getElementById('sel-super-wdr').value !== 'close';
+  document.getElementById('wdr-level-row').style.display = on ? 'flex' : 'none';
+}
+function updateHLC() {
+  const on = document.getElementById('chk-hlc').checked;
+  document.getElementById('hlc-level-row').style.display = on ? 'flex' : 'none';
+}
+function updateDefog() {
+  const v = document.getElementById('sel-defog').value;
+  document.getElementById('dehaze-level-row').style.display = v === 'auto' ? 'flex' : 'none';
+}
+
+// ── Load settings from camera ─────────────────────
+// Fetches all camera XML endpoints in parallel, parses the responses,
+// and populates the UI controls. Called on stream connect and after reset.
+async function loadCameraSettings() {
+  addLog('Loading camera settings…', 'info');
+
+  // xval: get a child tag value within a named parent element
+  function xval(xmlDoc, parent, child) {
+    const parents = xmlDoc.getElementsByTagName(parent);
+    for (const p of parents) {
+      const c = p.getElementsByTagName(child)[0];
+      if (c) return c.textContent;
+    }
+    return null;
+  }
+  // xfirst: get the first occurrence of a tag anywhere in the document
+  function xfirst(xmlDoc, tag) {
+    return xmlDoc.getElementsByTagName(tag)[0]?.textContent ?? null;
+  }
+
+  const [mainRes, focusRes, ircutRes, wbRes, dehRes, flipRes, noiseRes, wdrRes, hlcRes] = await Promise.allSettled([
+    fetch('/camera?cmd=get_settings').then(r => r.text()),
+    fetch('/camera?cmd=get_focus').then(r => r.text()),
+    fetch('/camera?cmd=get_ircut').then(r => r.text()),
+    fetch('/camera?cmd=get_wb').then(r => r.text()),
+    fetch('/camera?cmd=get_dehaze').then(r => r.text()),
+    fetch('/camera?cmd=get_flip').then(r => r.text()),
+    fetch('/camera?cmd=get_noise').then(r => r.text()),
+    fetch('/camera?cmd=get_wdr').then(r => r.text()),
+    fetch('/camera?cmd=get_hlc').then(r => r.text()),
+  ]);
+
+  const parse = r => r.status === 'fulfilled'
+    ? new DOMParser().parseFromString(r.value, 'application/xml') : null;
+
+  const main  = parse(mainRes);
+  const focus = parse(focusRes);
+  const ircut = parse(ircutRes);
+  const wb    = parse(wbRes);
+  const deh   = parse(dehRes);
+  const flip  = parse(flipRes);
+  const noise = parse(noiseRes);
+  const wdr   = parse(wdrRes);
+  const hlc   = parse(hlcRes);
 
   try {
-    const res = await fetch(url);
-    if (res.ok) {
-      dotPtz.className = "dot ok";
-      lblPtz.textContent = cmd.toUpperCase().replace("_", " ");
-      setTimeout(() => {
-        dotPtz.className = "dot";
-        lblPtz.textContent = "—";
-      }, 800);
-    } else {
-      throw new Error(`HTTP ${res.status}`);
+    if (main) {
+      setSlider('sl-brightness', 'v-brightness', xval(main,'Color','brightnessLevel'), 50);
+      setSlider('sl-contrast',   'v-contrast',   xval(main,'Color','contrastLevel'),   50);
+      setSlider('sl-saturation', 'v-saturation', xval(main,'Color','saturationLevel'), 50);
+      setSlider('sl-sharpness',  'v-sharpness',  xval(main,'Sharpness','SharpnessLevel'), 50);
     }
-  } catch (err) {
-    dotPtz.className = "dot err";
-    lblPtz.textContent = "ERR";
-    addLog(`PTZ error: ${err.message}`, "err");
-    setTimeout(() => { dotPtz.className = "dot"; lblPtz.textContent = "—"; }, 2000);
+
+    if (focus) {
+      setSelect('sel-focus',      xfirst(focus,'focusStyle'));
+      setSelect('sel-focus-dist', xfirst(focus,'focusLimited')); // cm: 300 = 3.0m
+    }
+
+    if (wb) {
+      setSelect('sel-wb', xfirst(wb,'WhiteBalanceStyle')?.toLowerCase());
+    }
+
+    if (hlc) {
+      setCheck('chk-hlc', xfirst(hlc,'enabled') === 'true');
+      setSlider('sl-hlc-level','v-hlc-level', xfirst(hlc,'HLCLevel'), 50);
+    }
+    if (wdr) {
+      setSelect('sel-super-wdr', xfirst(wdr,'mode'));
+      setSlider('sl-wdr-level', 'v-wdr-level', xfirst(wdr,'WDRLevel'), 5);
+    }
+    updateWDR(); updateHLC();
+
+    if (noise) {
+      const nm = xfirst(noise,'mode');
+      if (nm) { setSelect('sel-noise-mode', nm); updateNoiseLevel(); }
+      setSlider('sl-noise',          'v-noise',          xval(noise,'GeneralMode','generalLevel'), 50);
+      setSlider('sl-noise-spatial',  'v-noise-spatial',  xval(noise,'AdvancedMode','FrameNoiseReduceLevel'), 50);
+      setSlider('sl-noise-temporal', 'v-noise-temporal', xval(noise,'AdvancedMode','InterFrameNoiseReduceLevel'), 50);
+    }
+    if (deh) {
+      setSelect('sel-defog',         xval(deh,'Dehaze','DehazeMode'));
+      setSlider('sl-dehaze-level',   'v-dehaze-level', xval(deh,'Dehaze','DehazeLevel'), 80);
+    }
+    updateDefog();
+
+    if (ircut) {
+      setSelect('sel-daynight', xfirst(ircut,'IrcutFilterType'));
+    }
+
+    if (flip) {
+      const en = xfirst(flip,'enabled');
+      const st = xfirst(flip,'ImageFlipStyle');
+      setSelect('sel-flip', (en === 'true' && st) ? st : 'OFF');
+    }
+
+    addLog('Camera settings loaded', 'ok');
+  } catch (e) {
+    addLog(`Settings load error: ${e.message}`, 'err');
   }
 }
 
-// ── Button event listeners ─────────────────────────────────────
+async function applyDefaultsToCamera() {
+  addLog('Applying hardcoded defaults…', 'info');
+  setSlider('sl-brightness',  'v-brightness',  50, 50);
+  setSlider('sl-contrast',    'v-contrast',    50, 50);
+  setSlider('sl-saturation',  'v-saturation',  50, 50);
+  setSlider('sl-sharpness',   'v-sharpness',   50, 50);
+  setSlider('sl-hlc-level',   'v-hlc-level',   50, 50);
+  setSlider('sl-wdr-level',   'v-wdr-level',   5,  5);
+  setSlider('sl-noise',       'v-noise',       50, 50);
+  setSelect('sel-focus',      'AUTO');
+  setSelect('sel-focus-dist', '300');
+  setSelect('sel-wb',         'auto1');
+  setCheck ('chk-hlc',        false);
+  setSelect('sel-super-wdr',  'close');
+  setSelect('sel-noise-mode', 'general');
+  setSelect('sel-defog',      'close');
+  setSelect('sel-daynight',   'auto');
+  setSelect('sel-flip',       'OFF');
+  updateHLC(); updateWDR(); updateNoiseLevel(); updateDefog();
 
-// D-pad and zoom buttons
-document.querySelectorAll("[data-cmd]").forEach(btn => {
-  btn.addEventListener("mousedown",  () => sendPTZ(btn.dataset.cmd));
-  btn.addEventListener("touchstart", (e) => { e.preventDefault(); sendPTZ(btn.dataset.cmd); }, { passive: false });
+  await Promise.all([
+    sendCamera('brightness',    50),
+    sendCamera('contrast',      50),
+    sendCamera('saturation',    50),
+    sendCamera('sharpness',     50),
+    sendCamera('focus',         'AUTO'),
+    sendCamera('focus_min_dist','300'),
+    sendCamera('wb',            'auto1'),
+    sendCamera('hlc',           'false'),
+    sendCamera('super_wdr',     'close'),
+    sendCamera('noise_mode',    'general'),
+    sendCamera('noise',         50),
+    sendCamera('dehaze',        'close'),
+    sendCamera('daynight',      'auto'),
+    sendCamera('flip',          'OFF'),
+  ]);
+  addLog('Defaults applied', 'ok');
+}
+
+// ── Slider wiring ─────────────────────────────────
+// [slider-id, display-id, camera-command]
+// Debounced 300ms — prevents flooding the camera while the user drags.
+[
+  ['sl-brightness',     'v-brightness',     'brightness'],
+  ['sl-contrast',       'v-contrast',       'contrast'],
+  ['sl-saturation',     'v-saturation',     'saturation'],
+  ['sl-sharpness',      'v-sharpness',      'sharpness'],
+  ['sl-noise',          'v-noise',          'noise'],
+  ['sl-hlc-level',      'v-hlc-level',      'hlc_level'],
+  ['sl-noise-spatial',  'v-noise-spatial',  'noise_spatial'],
+  ['sl-noise-temporal', 'v-noise-temporal', 'noise_temporal'],
+  ['sl-dehaze-level',   'v-dehaze-level',   'dehaze_level'],
+  ['sl-wdr-level',      'v-wdr-level',      'wdr_level'],
+].forEach(([slId, vId, cmd]) => {
+  const sl = document.getElementById(slId);
+  const vl = document.getElementById(vId);
+  if (!sl) return;
+  const send = debounce(v => sendCamera(cmd, v), 300);
+  sl.addEventListener('input', () => { vl.textContent = sl.value; send(sl.value); });
 });
 
-// Connect button
-document.getElementById("btn-connect").addEventListener("click", connect);
-
-// Speed slider
-speedSlider.addEventListener("input", () => {
-  speedVal.textContent = speedSlider.value;
+// ── Select wiring ─────────────────────────────────
+[
+  ['sel-focus',      'focus'],
+  ['sel-focus-dist', 'focus_min_dist'],
+  ['sel-flip',       'flip'],
+].forEach(([selId, cmd]) => {
+  const el = document.getElementById(selId);
+  if (!el) return;
+  el.addEventListener('change', function () { sendCamera(cmd, this.value); });
 });
 
-// ── Live-edge enforcement ──────────────────────────────────────
-// The browser buffers video ahead of playback to smooth jitter.
-// On a low-latency stream this causes latency to grow continuously.
-// This function detects when the buffer has grown beyond the target
-// and jumps playback back to the live edge.
+document.getElementById('sel-daynight').addEventListener('change', function () {
+  sendCamera('daynight', this.value);
+});
 
-const TARGET_LATENCY = 0.15;  // seconds — target buffer ahead of playback
-const MAX_LATENCY    = 0.5;   // seconds — jump to live edge above this
+// WDR and HLC are mutually exclusive — enabling one must disable the other.
+document.getElementById('sel-super-wdr').addEventListener('change', async function () {
+  if (this.value !== 'close') {
+    document.getElementById('chk-hlc').checked = false;
+    await sendCamera('hlc', 'false');
+    updateHLC();
+  }
+  sendCamera('super_wdr', this.value);
+  updateWDR();
+});
 
-function enforceLiveEdge() {
-  if (!streamActive || videoEl.readyState < 2) return;
+document.getElementById('sel-wb').addEventListener('change', function () {
+  sendCamera('wb', this.value);
+});
 
-  try {
-    if (videoEl.buffered.length === 0) return;
+document.getElementById('sel-noise-mode').addEventListener('change', function () {
+  updateNoiseLevel();
+  sendCamera('noise_mode', this.value);
+});
 
-    const liveEdge   = videoEl.buffered.end(videoEl.buffered.length - 1);
-    const behind     = liveEdge - videoEl.currentTime;
+document.getElementById('sel-defog').addEventListener('change', function () {
+  sendCamera('dehaze', this.value);
+  updateDefog();
+});
 
-    // Update latency display (this is the real buffer-based latency)
-    const ms = Math.round(behind * 1000);
-    if (ms >= 0) latencyEl.textContent = ms;
+// ── Toggle wiring ─────────────────────────────────
+document.getElementById('chk-hlc').addEventListener('change', async function () {
+  if (this.checked) {
+    document.getElementById('sel-super-wdr').value = 'close';
+    await sendCamera('super_wdr', 'close');
+    updateWDR();
+  }
+  sendCamera('hlc', this.checked ? 'true' : 'false');
+  updateHLC();
+});
 
-    // Colour the latency indicator
-    if (ms < 300) {
-      latencyEl.style.color = "var(--ok)";
-    } else if (ms < 600) {
-      latencyEl.style.color = "var(--warn)";
-    } else {
-      latencyEl.style.color = "#ff5555";
-    }
+// ── Button wiring ─────────────────────────────────
+document.getElementById('btn-focus-trigger').addEventListener('click', () => sendCamera('focus_trigger', ''));
+document.getElementById('btn-cam-refresh')  .addEventListener('click', loadCameraSettings);
+document.getElementById('btn-cam-reset').addEventListener('click', () => {
+  sendCamera('reset', '').then(() => setTimeout(loadCameraSettings, 1500));
+});
 
-    // If we have drifted too far behind the live edge, jump forward
-    if (behind > MAX_LATENCY) {
-      videoEl.currentTime = liveEdge - TARGET_LATENCY;
-      addLog(`Buffer drift ${ms}ms — jumped to live edge`, "info");
-    }
-  } catch (_) {}
-}
+// ── Sidebar / tabs ────────────────────────────────
+document.getElementById('sidebar-toggle').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.toggle('collapsed');
+});
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+  });
+});
 
-// WebRTC stats — used to log packet loss, not latency
-async function updateStats() {
-  if (!pc || !streamActive) return;
-  try {
-    const stats = await pc.getStats();
-    stats.forEach(report => {
-      if (report.type === "inbound-rtp" && report.kind === "video") {
-        if (report.packetsLost > 0) {
-          addLog(`Packets lost: ${report.packetsLost}`, "info");
-        }
-      }
-    });
-  } catch (_) {}
-}
+// ── Keyboard / scroll / click controls ────────────
+document.getElementById('btn-connect').addEventListener('click', connect);
+speedSlider.addEventListener('input', () => {
+  document.getElementById('speed-val').textContent = speedSlider.value;
+});
 
-// ── Clock ──────────────────────────────────────────────────────
-function updateClock() {
-  clockEl.textContent = new Date().toLocaleTimeString("en-GB", {hour12: false});
-}
+// data-cmd buttons hold to repeat (mousedown starts, mouseup/leave stops)
+document.querySelectorAll('[data-cmd]').forEach(btn => {
+  const cmd = btn.dataset.cmd;
+  btn.addEventListener('mousedown',  () => startPTZ(cmd));
+  btn.addEventListener('mouseup',    () => stopPTZ(cmd));
+  btn.addEventListener('mouseleave', () => stopPTZ(cmd));
+  btn.addEventListener('touchstart', e => { e.preventDefault(); startPTZ(cmd); }, { passive: false });
+  btn.addEventListener('touchend',   () => stopPTZ(cmd));
+});
 
-// ── Keyboard shortcuts ─────────────────────────────────────────
+// keyMap uses e.code (physical key position) — consistent across all layouts.
+// keyCharMap uses e.key (character produced) for zoom, so +/- work correctly
+// on Norwegian keyboards where + sits on a different physical key than US layout.
 const keyMap = {
-  "ArrowLeft":  "pan_left",
-  "ArrowRight": "pan_right",
-  "ArrowUp":    "tilt_up",
-  "ArrowDown":  "tilt_down",
-  "KeyW":       "tilt_up",
-  "KeyS":       "tilt_down",
-  "KeyA":       "pan_left",
-  "KeyD":       "pan_right",
-  "Equal":      "zoom_in",
-  "Minus":      "zoom_out",
-  "Space":      "stop",
-  "KeyH":       "preset_home",
+  ArrowLeft:'pan_left', ArrowRight:'pan_right', ArrowUp:'tilt_up', ArrowDown:'tilt_down',
+  KeyW:'tilt_up', KeyS:'tilt_down', KeyA:'pan_left', KeyD:'pan_right',
+  Equal:'zoom_in', Minus:'zoom_out', Space:'stop', KeyH:'preset_home',
 };
-
-document.addEventListener("keydown", (e) => {
-  if (e.target.tagName === "INPUT") return;
+const keyCharMap = { '+':'zoom_in', '=':'zoom_in', '-':'zoom_out' };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.repeat) return;
   const cmd = keyMap[e.code];
-  if (cmd) { e.preventDefault(); sendPTZ(cmd); }
+  if (cmd) { e.preventDefault(); startPTZ(cmd); }
+});
+document.addEventListener('keyup', e => { const cmd = keyMap[e.code]; if (cmd) stopPTZ(cmd); });
+
+// Scroll wheel on the video panel zooms in/out.
+document.getElementById('video-panel').addEventListener('wheel', e => {
+  e.preventDefault(); sendPTZ(e.deltaY < 0 ? 'zoom_in' : 'zoom_out');
+}, { passive: false });
+
+// Click on the video panel aims the camera at the clicked point.
+// Converts pixel offset from centre to pan/tilt delta (±45°).
+videoEl.addEventListener('click', async e => {
+  if (!streamActive) return;
+  const rect = videoEl.getBoundingClientRect();
+  const nx = (e.clientX - (rect.left + rect.width  / 2)) / (rect.width  / 2);
+  const ny = (e.clientY - (rect.top  + rect.height / 2)) / (rect.height / 2);
+  try {
+    await fetch(`/ptz/delta?pan=${Math.round(nx*45)}&tilt=${Math.round(ny*45)}`);
+    dotPtz.className = 'dot ok'; lblPtz.textContent = 'AIM';
+    setTimeout(() => { dotPtz.className = 'dot'; lblPtz.textContent = '—'; }, 500);
+  } catch (_) {}
 });
 
-// ── Startup ────────────────────────────────────────────────────
-setInterval(updateClock, 1000);
-setInterval(updateStats, 10000);
-setInterval(enforceLiveEdge, 200);  // check buffer every 200ms
-updateClock();
+// ── Live edge control ─────────────────────────────
+// Polls the video buffer every 200ms. If the player drifts more than 500ms
+// behind the live edge, it snaps forward to 150ms behind to recover latency.
+// The current lag is shown in the top bar, colour-coded green/amber/red.
+const TARGET_LAT = 0.15, MAX_LAT = 0.5;
+setInterval(() => {
+  if (!streamActive || videoEl.readyState < 2 || !videoEl.buffered.length) return;
+  try {
+    const edge = videoEl.buffered.end(videoEl.buffered.length - 1);
+    const behind = edge - videoEl.currentTime;
+    const ms = Math.round(behind * 1000);
+    if (ms >= 0) {
+      latEl.textContent = ms;
+      latEl.style.color = ms < 300 ? 'var(--ok)' : ms < 600 ? 'var(--warn)' : 'var(--err)';
+    }
+    if (behind > MAX_LAT) videoEl.currentTime = edge - TARGET_LAT;
+  } catch (_) {}
+}, 200);
 
-addLog("Operator interface loaded", "ok");
-addLog("Arrow keys or WASD = pan/tilt", "info");
-addLog("+/- = zoom  |  Space = stop", "info");
-addLog("Click CONNECT to start stream", "info");
 
-// Auto-connect on page load
+document.addEventListener('keydown', e => {
+  document.getElementById('key-debug').textContent = `key="${e.key}"  code=${e.code}`;
+}, true);
+
+// ── Init ──────────────────────────────────────────
+addLog('Operator interface loaded', 'ok');
+loadCameraSettings();
 connect();
 </script>
 </body>
